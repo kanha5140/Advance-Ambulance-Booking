@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Ambulance Booking</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        header {
+            background: linear-gradient(135deg, #ff0000, #cc0000);
+            color: white;
+        }
+
+        .emergency-banner {
+            background-color: #fff3f3;
+            border: 2px solid #dc3545;
+            color: #dc3545;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .form-section {
+            border: none;
+            background-color: white;
+            border-radius: 12px;
+        }
+
+        .btn-danger {
+            background-color: #dc3545;
+            border: none;
+            padding: 12px;
+            font-weight: bold;
+        }
+
+        .btn-send-animated {
+            animation: sendPulse 2s infinite;
+        }
+
+        @keyframes sendPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 15px rgba(220, 53, 69, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
+            }
+        }
+
+        .map-container {
+            height: 350px;
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid #ddd;
+            background-color: #eee;
+        }
+
+        .feature-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .progress-bar {
+            background-color: #dc3545;
+            transition: width 0.5s ease;
+        }
+
+        .hospital-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="text-center py-4 shadow-sm">
+        <h1><i class="fas fa-ambulance me-2"></i>Emergency Ambulance Booking</h1>
+        <p class="mb-0">Instant connection to drivers & emergency medical resources</p>
+    </header>
+
+    <main class="container my-5">
+        <div class="emergency-banner text-center mb-4">
+            <i class="fas fa-exclamation-triangle me-2"></i> Immediate Emergency? Call 112 or Local Emergency Services!
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="form-section p-4 shadow-sm mb-4">
+                    <h3 class="mb-4 text-primary"><i class="fas fa-clipboard-list me-2"></i>Request Assistance</h3>
+                    <div class="progress mb-4" style="height: 10px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
+                            id="bookingProgress" style="width: 5%;"></div>
+                    </div>
+
+                    <form id="bookingForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="name" class="form-label fw-bold">Full Name *</label>
+                                <input type="text" class="form-control form-control-lg" id="name"
+                                    placeholder="Enter patient/caller name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="mobile" class="form-label fw-bold">Mobile Number *</label>
+                                <input type="tel" class="form-control form-control-lg" id="mobile"
+                                    placeholder="10-digit mobile" required pattern="[0-9]{10}">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="emergencyType" class="form-label fw-bold">Type of Emergency *</label>
+                            <select class="form-select form-select-lg" id="emergencyType" required>
+                                <option value="">Select emergency category...</option>
+                                <option value="accident">Road Accident</option>
+                                <option value="heart">Heart Attack / Chest Pain</option>
+                                <option value="stroke">Stroke Symptoms</option>
+                                <option value="breathing">Breathing Difficulty</option>
+                                <option value="injury">Severe Injury / Bleeding</option>
+                                <option value="pregnancy">Pregnancy Emergency</option>
+                                <option value="other">Other Medical Emergency</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label for="location" class="form-label fw-bold">Location Details *</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="location" placeholder="Waiting for GPS..."
+                                    readonly required>
+                                <button type="button" class="btn btn-primary px-4" id="getLocation">
+                                    <span id="locationBtnIcon"><i class="fas fa-map-marker-alt me-1"></i></span>
+                                    <span id="locationBtnText">Get My Location</span>
+                                    <span id="locationSpinner" class="spinner-border spinner-border-sm d-none"></span>
+                                </button>
+                            </div>
+                            <small class="text-muted">High-accuracy GPS helps drivers find you faster.</small>
+                        </div>
+                        <div class="mb-4 form-check">
+                            <input type="checkbox" class="form-check-input" id="consent" required>
+                            <label class="form-check-label" for="consent">I consent to sharing my details for emergency
+                                response.</label>
+                        </div>
+                        <button type="submit" class="btn btn-danger w-100 btn-send-animated shadow" id="submitBtn">
+                            <i class="fas fa-paper-plane me-2"></i>BOOK AMBULANCE NOW
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="feature-card">
+                    <h4 class="h5 mb-3"><i class="fas fa-phone-alt me-2 text-danger"></i>Quick Actions</h4>
+                    <a href="tel:112" class="btn btn-outline-danger w-100 mb-2"><i class="fas fa-phone me-2"></i>Call
+                        112</a>
+                    <a href="https://wa.me/8144471036?text=Emergency%20Ambulance%20Needed"
+                        class="btn btn-success w-100 mb-2"><i class="fab fa-whatsapp me-2"></i>Direct WhatsApp</a>
+                    <button class="btn btn-warning w-100" id="voiceBtn" onclick="toggleVoiceAlert()">
+                        <i class="fas fa-microphone me-2"></i><span id="voiceText">Voice Emergency Alert</span>
+                    </button>
+                </div>
+
+                <div class="feature-card">
+                    <h4 class="h5 mb-3"><i class="fas fa-map-marked-alt me-2 text-primary"></i>Live Preview</h4>
+                    <div id="mapContainer"
+                        class="map-container d-flex align-items-center justify-content-center text-muted">
+                        <div class="text-center px-3">
+                            <i class="fas fa-location-arrow fa-2x mb-2"></i>
+                            <p>Click "Get My Location" to view the map.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="feature-card bg-info text-white border-0">
+                    <h5 class="mb-2"><i class="fas fa-hospital me-2"></i>Hospital Finder</h5>
+                    <p class="small">Locate trauma centers instantly.</p>
+
+                    <button class="btn btn-primary btn-sm w-100 mb-2 shadow-sm" id="getHospitalLocation">
+                        <span id="hospLocIcon"><i class="fas fa-crosshairs me-1"></i></span>
+                        <span id="hospLocText">1. Get My Location</span>
+                        <span id="hospLocSpinner" class="spinner-border spinner-border-sm d-none"></span>
+                    </button>
+
+                    <button class="btn btn-light btn-sm w-100" id="findHospBtn" onclick="findHospitals()">
+                        2. Find Nearby Hospitals
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal fade" id="confirmationModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">Request Sent!</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <div class="mb-3 text-success"><i class="fas fa-ambulance fa-3x"></i></div>
+                    <h4>Ambulance Dispatched</h4>
+                    <p>Driver received your location. Stay on the line.</p>
+                    <div class="bg-light p-2 rounded border">
+                        <strong>Tracking ID:</strong> <span id="trackingId"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-dark text-white text-center py-4 mt-5">
+        <p class="mb-0">© 2026 Emergency Medical Services Network</p>
+        <p class="mb-0">Developed by <a href="https://omm-technology-solutions-unit.netlify.app/">Omm Technology
+                Solutions</a></p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY"></script>
+
+    <script>
+        let map;
+        let marker;
+        let currentLat, currentLon;
+        let isSpeaking = false;
+
+        // UI Element References
+        const elements = {
+            mainBtn: document.getElementById('getLocation'),
+            mainText: document.getElementById('locationBtnText'),
+            mainIcon: document.getElementById('locationBtnIcon'),
+            mainSpinner: document.getElementById('locationSpinner'),
+
+            hospBtn: document.getElementById('getHospitalLocation'),
+            hospText: document.getElementById('hospLocText'),
+            hospIcon: document.getElementById('hospLocIcon'),
+            hospSpinner: document.getElementById('hospLocSpinner'),
+
+            locInput: document.getElementById('location'),
+            findHospBtn: document.getElementById('findHospBtn')
+        };
+
+        function setLocationLoadingState(isLoading) {
+            if (isLoading) {
+                // Disable buttons
+                elements.mainBtn.disabled = true;
+                elements.hospBtn.disabled = true;
+                // Show Spinners
+                elements.mainSpinner.classList.remove('d-none');
+                elements.hospSpinner.classList.remove('d-none');
+                // Hide Icons
+                elements.mainIcon.classList.add('d-none');
+                elements.hospIcon.classList.add('d-none');
+                // Update Text
+                elements.mainText.textContent = " Locating...";
+                elements.hospText.textContent = " Locating...";
+            } else {
+                // Enable buttons
+                elements.mainBtn.disabled = false;
+                elements.hospBtn.disabled = false;
+                // Hide Spinners
+                elements.mainSpinner.classList.add('d-none');
+                elements.hospSpinner.classList.add('d-none');
+                // Show Icons
+                elements.mainIcon.classList.remove('d-none');
+                elements.hospIcon.classList.remove('d-none');
+                // Reset Text
+                elements.mainText.textContent = "Get My Location";
+                elements.hospText.textContent = "1. Get My Location";
+            }
+        }
+
+        function fetchLocation() {
+            setLocationLoadingState(true);
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        currentLat = position.coords.latitude;
+                        currentLon = position.coords.longitude;
+
+                        // 1. Update Input Field
+                        elements.locInput.value = `${currentLat.toFixed(5)}, ${currentLon.toFixed(5)}`;
+
+                        // 2. Update Map
+                        const pos = { lat: currentLat, lng: currentLon };
+                        if (!map) {
+                            document.getElementById('mapContainer').innerHTML = '';
+                            map = new google.maps.Map(document.getElementById('mapContainer'), {
+                                center: pos,
+                                zoom: 15
+                            });
+                        }
+                        if (marker) marker.setMap(null);
+                        marker = new google.maps.Marker({ position: pos, map: map });
+                        map.setCenter(pos);
+
+                        // 3. Update UI Success
+                        setLocationLoadingState(false);
+                        elements.hospText.textContent = "Location Verified ✓";
+                        elements.findHospBtn.classList.replace('btn-light', 'btn-warning');
+                        updateProgress(60);
+                    },
+                    (error) => {
+                        console.error(error);
+                        alert("Location Error: Please ensure GPS is on and you have allowed permission.");
+                        setLocationLoadingState(false);
+                    },
+                    { enableHighAccuracy: true, timeout: 8000 }
+                );
+            } else {
+                alert("Geolocation is not supported by your browser.");
+                setLocationLoadingState(false);
+            }
+        }
+
+        // Event Listeners for both buttons
+        elements.mainBtn.addEventListener('click', fetchLocation);
+        elements.hospBtn.addEventListener('click', fetchLocation);
+
+        function findHospitals() {
+            if (!currentLat || !currentLon) {
+                alert("Please get your location first (Step 1)");
+                fetchLocation(); // Auto-trigger location if they forgot
+                return;
+            }
+            const url = `https://www.google.com/maps/search/hospitals/@${currentLat},${currentLon},15z`;
+            window.open(url, '_blank');
+        }
+
+        function updateProgress(percent) {
+            document.getElementById('bookingProgress').style.width = percent + '%';
+        }
+
+        // WhatsApp Submission
+        document.getElementById('bookingForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!currentLat) { alert("Please get your location first!"); return; }
+
+            const name = document.getElementById('name').value;
+            const mobile = document.getElementById('mobile').value;
+            const type = document.getElementById('emergencyType').value;
+            const trackId = 'EMS-' + Math.floor(Math.random() * 1000000);
+
+            const mapLink = `https://www.google.com/maps?q=${currentLat},${currentLon}`;
+            const message = `🚨 EMERGENCY AMBULANCE 🚨\nName: ${name}\nPhone: ${mobile}\nType: ${type}\nLocation: ${mapLink}\nID: ${trackId}`;
+
+            window.open(`https://wa.me/8144471036?text=${encodeURIComponent(message)}`, '_blank');
+            document.getElementById('trackingId').textContent = trackId;
+            new bootstrap.Modal(document.getElementById('confirmationModal')).show();
+            updateProgress(100);
+        });
+
+        function toggleVoiceAlert() {
+            if (isSpeaking) {
+                window.speechSynthesis.cancel();
+                isSpeaking = false;
+                document.getElementById('voiceText').textContent = 'Voice Emergency Alert';
+                return;
+            }
+            isSpeaking = true;
+            document.getElementById('voiceText').textContent = 'STOP ALERT';
+            const speak = () => {
+                if (!isSpeaking) return;
+                const msg = new SpeechSynthesisUtterance('Emergency! Ambulance required here.');
+                msg.onend = () => setTimeout(speak, 1000);
+                window.speechSynthesis.speak(msg);
+            }
+            speak();
+        }
+    </script>
+</body>
+
+</html>
